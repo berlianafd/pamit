@@ -597,19 +597,30 @@ async function sudahDitandatangani(id) {
   await Promise.all([loadReviewPengajuan(), isiModalDetail(id)]);
 }
 
-async function approvePengajuan(id) {
-  const { error } = await supabase.rpc("approve_pengajuan", {
-    p_pengajuan_id: id
-  });
+async function approvePengajuan(id, btnElement = null) {
+  if (btnElement) btnElement.disabled = true;
 
-  if (error) {
-    showToast("Gagal menyetujui pengajuan.", "error");
-    console.error(error);
-    return;
+  try {
+    const { error } = await supabase.rpc("approve_pengajuan", {
+      p_pengajuan_id: id
+    });
+
+    if (error) {
+      console.error("Error approve_pengajuan:", {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      });
+      showToast(error.message || "Gagal menyetujui pengajuan.", "error");
+      return;
+    }
+
+    document.getElementById("modalDetailPengajuan")?.close();
+    await loadReviewPengajuan();
+  } finally {
+    if (btnElement) btnElement.disabled = false;
   }
-
-  document.getElementById("modalDetailPengajuan")?.close();
-  await loadReviewPengajuan();
 }
 
 async function tolakPengajuan(id, alasan) {
